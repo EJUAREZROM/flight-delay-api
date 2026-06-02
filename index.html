@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flight Delay Predictor</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #dff3ff, #f8fbff);
+      color: #123;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 40px auto;
+      padding: 30px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 30px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.12);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 40px;
+    }
+
+    .subtitle {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #567;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    label {
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #ccd8e0;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 25px;
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      background: #0066ff;
+      color: white;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #004fcc;
+      transform: translateY(-1px);
+    }
+
+    .flight-area {
+      margin-top: 35px;
+      background: linear-gradient(to bottom, #bfe9ff, #eefaff);
+      border-radius: 24px;
+      padding: 30px;
+      position: relative;
+      overflow: hidden;
+      min-height: 220px;
+      border: 1px solid #d5eefb;
+    }
+
+    .route {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 60px;
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .line {
+      position: absolute;
+      left: 120px;
+      right: 120px;
+      top: 125px;
+      height: 4px;
+      background: repeating-linear-gradient(
+        to right,
+        #6aa9d8,
+        #6aa9d8 12px,
+        transparent 12px,
+        transparent 24px
+      );
+    }
+
+    .plane {
+      position: absolute;
+      top: 88px;
+      left: 95px;
+      font-size: 44px;
+      transform: rotate(10deg);
+    }
+
+    .plane.animate {
+      animation: fly 2.2s ease-in-out forwards;
+    }
+
+    @keyframes fly {
+      from {
+        left: 95px;
+      }
+      to {
+        left: calc(100% - 145px);
+      }
+    }
+
+    .result {
+      margin-top: 30px;
+      text-align: center;
+      padding: 24px;
+      border-radius: 20px;
+      background: #f4f9ff;
+      display: none;
+    }
+
+    .result.show {
+      display: block;
+    }
+
+    .probability {
+      font-size: 42px;
+      font-weight: bold;
+      margin: 10px 0;
+    }
+
+    .status {
+      font-size: 26px;
+      font-weight: bold;
+      padding: 10px 20px;
+      display: inline-block;
+      border-radius: 999px;
+    }
+
+    .ontime {
+      background: #e5f8ec;
+      color: #0b7a35;
+    }
+
+    .delayed {
+      background: #fff0e5;
+      color: #c44700;
+    }
+
+    .loading {
+      text-align: center;
+      margin-top: 20px;
+      font-weight: bold;
+      color: #345;
+      display: none;
+    }
+
+    .loading.show {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>✈️ Flight Delay Predictor</h1>
+      <p class="subtitle">
+        Predict whether a flight will arrive on time using a Machine Learning model deployed on Cloud Run.
+      </p>
+
+      <div class="grid">
+        <div>
+          <label>Airline</label>
+          <select id="op_unique_carrier">
+            <option value="AA">AA - American Airlines</option>
+            <option value="DL">DL - Delta</option>
+            <option value="UA">UA - United</option>
+            <option value="WN">WN - Southwest</option>
+            <option value="B6">B6 - JetBlue</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Month</label>
+          <input id="month" type="number" value="7" min="1" max="12" />
+        </div>
+
+        <div>
+          <label>Day of Month</label>
+          <input id="day_of_month" type="number" value="15" min="1" max="31" />
+        </div>
+
+        <div>
+          <label>Day of Week</label>
+          <input id="day_of_week" type="number" value="5" min="1" max="7" />
+        </div>
+
+        <div>
+          <label>Origin Airport</label>
+          <input id="origin" type="text" value="JFK" />
+        </div>
+
+        <div>
+          <label>Destination Airport</label>
+          <input id="dest" type="text" value="LAX" />
+        </div>
+
+        <div>
+          <label>Scheduled Departure Time</label>
+          <input id="crs_dep_time" type="number" value="800" />
+        </div>
+
+        <div>
+          <label>Scheduled Arrival Time</label>
+          <input id="crs_arr_time" type="number" value="1130" />
+        </div>
+
+        <div>
+          <label>Distance</label>
+          <input id="distance" type="number" value="2475" />
+        </div>
+
+        <div>
+          <label>Scheduled Duration</label>
+          <input id="crs_elapsed_time" type="number" value="330" />
+        </div>
+      </div>
+
+      <button onclick="predictFlight()">Predict Flight</button>
+
+      <div class="flight-area">
+        <div class="line"></div>
+        <div id="plane" class="plane">✈️</div>
+
+        <div class="route">
+          <div>
+            <span id="originLabel">JFK</span>
+            <div style="font-size:14px; font-weight:normal;">Origin</div>
+          </div>
+
+          <div>
+            <span id="destLabel">LAX</span>
+            <div style="font-size:14px; font-weight:normal;">Destination</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="loading" class="loading">
+        Analyzing flight pattern...
+      </div>
+
+      <div id="result" class="result">
+        <div>Delay Probability</div>
+        <div id="probability" class="probability">--%</div>
+        <div id="status" class="status">--</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://flight-delay-api-312045977761.us-central1.run.app/predict";
+
+    async function predictFlight() {
+      const origin = document.getElementById("origin").value.toUpperCase();
+      const dest = document.getElementById("dest").value.toUpperCase();
+
+      document.getElementById("originLabel").innerText = origin;
+      document.getElementById("destLabel").innerText = dest;
+
+      const plane = document.getElementById("plane");
+      const result = document.getElementById("result");
+      const loading = document.getElementById("loading");
+
+      result.classList.remove("show");
+      loading.classList.add("show");
+
+      plane.classList.remove("animate");
+      void plane.offsetWidth;
+      plane.classList.add("animate");
+
+      const payload = {
+        month: Number(document.getElementById("month").value),
+        day_of_month: Number(document.getElementById("day_of_month").value),
+        day_of_week: Number(document.getElementById("day_of_week").value),
+        op_unique_carrier: document.getElementById("op_unique_carrier").value,
+        origin: origin,
+        dest: dest,
+        crs_dep_time: Number(document.getElementById("crs_dep_time").value),
+        crs_arr_time: Number(document.getElementById("crs_arr_time").value),
+        distance: Number(document.getElementById("distance").value),
+        crs_elapsed_time: Number(document.getElementById("crs_elapsed_time").value)
+      };
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+
+        setTimeout(() => {
+          loading.classList.remove("show");
+          result.classList.add("show");
+
+          const probability = (data.delay_probability * 100).toFixed(2);
+          document.getElementById("probability").innerText = probability + "%";
+
+          const status = document.getElementById("status");
+          status.innerText = data.prediction;
+
+          status.className = "status";
+
+          if (data.prediction === "Delayed") {
+            status.classList.add("delayed");
+          } else {
+            status.classList.add("ontime");
+          }
+        }, 2200);
+
+      } catch (error) {
+        loading.classList.remove("show");
+        alert("Error connecting to the API.");
+        console.error(error);
+      }
+    }
+  </script>
+</body>
+</html>
